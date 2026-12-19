@@ -1,10 +1,9 @@
-index.html
 <!DOCTYPE html>
 <html lang="tr">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Bilge Asistan</title>
+  <title>Biri - Asistan</title>
   <link rel="manifest" href="./manifest.json" />
   <meta name="theme-color" content="#151c28" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -105,7 +104,7 @@ index.html
 <body>
   <div class="panel">
     <div class="header">
-      <div class="name-title" id="displayName">Arif</div>
+      <div class="name-title" id="displayName">Biri</div>
       <div class="status" id="statusText">Hazır</div>
     </div>
 
@@ -123,41 +122,15 @@ index.html
     </div>
 
     <div class="controls">
-      <input id="botName" placeholder="Asistan adı (örn. Arif)" value="Arif" />
+      <input id="botName" placeholder="Asistan adı (örn. Biri)" value="Biri" />
       <select id="voiceSelect"></select>
     </div>
 
     <input id="apiKey" type="password" placeholder="Gemini API Anahtarı (yerelde saklanır)" style="margin-bottom:10px;" />
 
     <div class="controls">
-      <button id="talkBtn">Mikrofonla Konuş</button>
+      <button id="talkBtn">Dinlemeyi Aç/Kapat</button>
       <button class="secondary" id="saveBtn">Ayarları Kaydet</button>
     </div>
 
-    <textarea id="textInput" rows="2" placeholder="İstersen buraya yazıp da sorabilirsin..."></textarea>
-    <button class="secondary" id="sendTextBtn" style="margin-top:8px;">Yazılı Gönder</button>
-
-    <div class="log" id="log"></div>
-    <div class="details-note">İpucu: Bilge erkek sesi için cihazda Türkçe erkek TTS sesi seçili olmalıdır.</div>
-  </div>
-
-  <script>
-    const els = {
-      displayName: document.getElementById("displayName"),
-      statusText: document.getElementById("statusText"),
-      botName: document.getElementById("botName"),
-      apiKey: document.getElementById("apiKey"),
-      voiceSelect: document.getElementById("voiceSelect"),
-      talkBtn: document.getElementById("talkBtn"),
-      saveBtn: document.getElementById("saveBtn"),
-      textInput: document.getElementById("textInput"),
-      sendTextBtn: document.getElementById("sendTextBtn"),
-      log: document.getElementById("log"),
-      eyeL: document.getElementById("eyeL"),
-      eyeR: document.getElementById("eyeR"),
-      mouth: document.getElementById("mouth"),
-      browL: document.getElementById("browL"),
-      browR: document.getElementById("browR")
-    };
-
-    
+    <textarea id="textInput" rows
