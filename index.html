@@ -64,38 +64,39 @@
     }
     input, select, button, textarea {
       width: 100%;
-      border-radius: 12px;
+      border-radius: 14px;
       border: 1px solid rgba(255,255,255,0.12);
-      background: #0e131d;
+      background: #0e131c;
       color: var(--text);
-      padding: 10px 12px;
+      padding: 12px 14px;
       font-size: 0.95rem;
     }
     button {
       cursor: pointer;
       font-weight: 600;
       background: var(--accent);
-      color: #141414;
+      color: #111;
       border: none;
     }
     button.secondary {
-      background: #232e42;
+      background: #232d3f;
       color: var(--text);
+      border: 1px solid rgba(255,255,255,0.12);
     }
     .log {
-      background: #0d121b;
+      margin-top: 12px;
+      background: #0b0f16;
       border-radius: 14px;
       padding: 12px;
-      max-height: 190px;
+      min-height: 110px;
+      max-height: 220px;
       overflow-y: auto;
-      font-size: 0.92rem;
+      font-size: 0.9rem;
       line-height: 1.45;
-      margin-top: 12px;
+      white-space: pre-wrap;
     }
-    .msg { margin-bottom: 8px; }
-    .msg strong { color: var(--accent); }
     .details-note {
-      font-size: 0.78rem;
+      font-size: 0.8rem;
       color: var(--muted);
       margin-top: 8px;
     }
@@ -109,15 +110,15 @@
     </div>
 
     <div class="avatar-wrap">
-      <svg viewBox="0 0 200 200" id="faceSvg">
-        <circle cx="100" cy="100" r="78" fill="#e6be9a" />
-        <path d="M36 112 C42 178, 158 178, 164 112 C148 134, 125 140, 100 140 C75 140, 52 134, 36 112 Z" fill="#cfd6df" opacity="0.9" />
-        <path id="browL" d="M56 76 Q74 66 90 75" stroke="#5b6470" stroke-width="6" fill="none" stroke-linecap="round" />
-        <path id="browR" d="M110 75 Q126 66 144 76" stroke="#5b6470" stroke-width="6" fill="none" stroke-linecap="round" />
-        <ellipse id="eyeL" cx="73" cy="92" rx="9" ry="7" fill="#1d2430" />
-        <ellipse id="eyeR" cx="127" cy="92" rx="9" ry="7" fill="#1d2430" />
-        <path d="M100 88 L95 112 L106 114" stroke="#b68763" stroke-width="4" fill="none" stroke-linecap="round" />
-        <ellipse id="mouth" cx="100" cy="138" rx="16" ry="3" fill="#6e3b3b" />
+      <svg viewBox="0 0 240 240" aria-label="Biri avatarı">
+        <circle cx="120" cy="120" r="92" fill="#f2c6a0" />
+        <path id="browL" d="M72 86 Q90 74 106 84" stroke="#4a3525" stroke-width="7" fill="none" stroke-linecap="round" />
+        <path id="browR" d="M134 84 Q150 74 168 86" stroke="#4a3525" stroke-width="7" fill="none" stroke-linecap="round" />
+        <ellipse id="eyeL" cx="92" cy="106" rx="10" ry="12" fill="#1b1b1b" />
+        <ellipse id="eyeR" cx="148" cy="106" rx="10" ry="12" fill="#1b1b1b" />
+        <path d="M120 104 L114 136 L128 138" stroke="#b8845c" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round" />
+        <path id="mouth" d="M84 162 Q120 186 156 162" stroke="#7c3f3f" stroke-width="7" fill="none" stroke-linecap="round" />
+        <path d="M54 156 Q120 214 186 156 Q172 198 120 206 Q68 198 54 156 Z" fill="#d8dce3" opacity="0.92" />
       </svg>
     </div>
 
@@ -133,4 +134,249 @@
       <button class="secondary" id="saveBtn">Ayarları Kaydet</button>
     </div>
 
-    <textarea id="textInput" rows
+    <textarea id="textInput" rows="2" placeholder="İstersen buraya yazıp da sorabilirsin..."></textarea>
+    <button class="secondary" id="sendTextBtn" style="margin-top:8px;">Yazılı Gönder</button>
+
+    <div class="log" id="log"></div>
+    <div class="details-note">Biri erkek sesi için cihazda Türkçe erkek TTS sesi seçili olmalıdır.</div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "biri_asistan_ayarlar_v1";
+    let memoryApiKey = "";
+
+    const els = {
+      displayName: document.getElementById("displayName"),
+      statusText: document.getElementById("statusText"),
+      botName: document.getElementById("botName"),
+      apiKey: document.getElementById("apiKey"),
+      voiceSelect: document.getElementById("voiceSelect"),
+      talkBtn: document.getElementById("talkBtn"),
+      saveBtn: document.getElementById("saveBtn"),
+      textInput: document.getElementById("textInput"),
+      sendTextBtn: document.getElementById("sendTextBtn"),
+      log: document.getElementById("log"),
+      eyeL: document.getElementById("eyeL"),
+      eyeR: document.getElementById("eyeR"),
+      mouth: document.getElementById("mouth"),
+      browL: document.getElementById("browL"),
+      browR: document.getElementById("browR")
+    };
+
+    function appendLog(line) {
+      const time = new Date().toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+      els.log.textContent += `[${time}] ${line}\n`;
+      els.log.scrollTop = els.log.scrollHeight;
+    }
+
+    function setStatus(text) {
+      els.statusText.textContent = text;
+    }
+
+    function readStorage() {
+      try {
+        const raw = window.localStorage.getItem(STORAGE_KEY);
+        return raw ? JSON.parse(raw) : {};
+      } catch (err) {
+        appendLog("Uyarı: localStorage okunamadı (" + err.message + ")");
+        return {};
+      }
+    }
+
+    function writeStorage(data) {
+      try {
+        window.localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+        return true;
+      } catch (err) {
+        appendLog("Uyarı: localStorage yazılamadı (" + err.message + ")");
+        return false;
+      }
+    }
+
+    function loadSettings() {
+      const cfg = readStorage();
+      const name = (cfg.botName || "Biri").trim() || "Biri";
+      els.botName.value = name;
+      els.displayName.textContent = name;
+      if (cfg.apiKey) {
+        els.apiKey.value = cfg.apiKey;
+        memoryApiKey = cfg.apiKey;
+      }
+      if (cfg.voiceName && els.voiceSelect.value !== cfg.voiceName) {
+        els.voiceSelect.dataset.pendingVoice = cfg.voiceName;
+      }
+      appendLog("Ayarlar yüklendi.");
+    }
+
+    function saveSettings() {
+      const name = (els.botName.value || "Biri").trim() || "Biri";
+      const key = (els.apiKey.value || "").trim();
+      const voiceName = els.voiceSelect.value || "";
+      memoryApiKey = key;
+      els.displayName.textContent = name;
+
+      const saved = writeStorage({ botName: name, apiKey: key, voiceName });
+      if (saved) {
+        setStatus("Kaydedildi");
+        appendLog(key ? "Ayarlar ve API anahtarı kaydedildi." : "Ayarlar kaydedildi (API anahtarı boş).");
+      } else {
+        setStatus("Bellekte tutuldu");
+        appendLog("API anahtarı oturum belleğinde tutuldu.");
+      }
+      setTimeout(() => {
+        if (els.statusText.textContent === "Kaydedildi" || els.statusText.textContent === "Bellekte tutuldu") {
+          setStatus("Hazır");
+        }
+      }, 2000);
+    }
+
+    function populateVoices() {
+      if (!("speechSynthesis" in window)) return;
+      const voices = window.speechSynthesis.getVoices() || [];
+      const current = els.voiceSelect.value || els.voiceSelect.dataset.pendingVoice || "";
+      els.voiceSelect.innerHTML = "";
+
+      const trVoices = voices.filter(v => /tr/i.test(v.lang));
+      const list = trVoices.length ? trVoices : voices;
+
+      if (!list.length) {
+        const opt = document.createElement("option");
+        opt.value = "";
+        opt.textContent = "Varsayılan TTS";
+        els.voiceSelect.appendChild(opt);
+        return;
+      }
+
+      list.forEach(v => {
+        const opt = document.createElement("option");
+        opt.value = v.name;
+        opt.textContent = `${v.name} (${v.lang})`;
+        els.voiceSelect.appendChild(opt);
+      });
+
+      if (current && [...els.voiceSelect.options].some(o => o.value === current)) {
+        els.voiceSelect.value = current;
+      }
+    }
+
+    function speak(text) {
+      if (!("speechSynthesis" in window) || !text) return;
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.lang = "tr-TR";
+      const chosen = (window.speechSynthesis.getVoices() || []).find(v => v.name === els.voiceSelect.value);
+      if (chosen) utter.voice = chosen;
+
+      let mouthTimer = null;
+      utter.onstart = () => {
+        setStatus("Konuşuyor...");
+        mouthTimer = setInterval(() => {
+          const open = Math.random() > 0.45;
+          els.mouth.setAttribute("d", open ? "M88 158 Q120 198 152 158" : "M84 162 Q120 186 156 162");
+        }, 160);
+      };
+      utter.onend = utter.onerror = () => {
+        clearInterval(mouthTimer);
+        els.mouth.setAttribute("d", "M84 162 Q120 186 156 162");
+        setStatus("Hazır");
+      };
+      window.speechSynthesis.speak(utter);
+    }
+
+    async function askGemini(prompt) {
+      const key = (els.apiKey.value || memoryApiKey || "").trim();
+      if (!key) {
+        appendLog("Hata: Önce Gemini API anahtarını girip Ayarları Kaydet'e bas.");
+        setStatus("Anahtar eksik");
+        return;
+      }
+
+      const name = (els.botName.value || "Biri").trim() || "Biri";
+      appendLog(`Sen: ${prompt}`);
+      setStatus("Düşünüyor...");
+
+      try {
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(key)}`;
+        const res = await fetch(url, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            systemInstruction: {
+              parts: [{ text: `Senin adın ${name}. Kısa, net ve doğal Türkçe yanıt ver.` }]
+            },
+            contents: [{ parts: [{ text: prompt }] }]
+          })
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          throw new Error(data?.error?.message || `HTTP ${res.status}`);
+        }
+        const reply = data?.candidates?.[0]?.content?.parts?.[0]?.text?.trim() || "Yanıt alınamadı.";
+        appendLog(`${name}: ${reply}`);
+        speak(reply);
+      } catch (err) {
+        appendLog(`API Hatası: ${err.message}`);
+        setStatus("Hata");
+      }
+    }
+
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    let recognition = null;
+    let listening = false;
+
+    if (SpeechRecognition) {
+      recognition = new SpeechRecognition();
+      recognition.lang = "tr-TR";
+      recognition.interimResults = false;
+      recognition.continuous = false;
+
+      recognition.onstart = () => {
+        listening = true;
+        setStatus("Dinliyor...");
+        appendLog("Mikrofon açıldı.");
+      };
+      recognition.onresult = (event) => {
+        const transcript = event.results?.[0]?.[0]?.transcript?.trim();
+        if (transcript) askGemini(transcript);
+      };
+      recognition.onerror = (event) => {
+        appendLog(`Mikrofon hatası: ${event.error}`);
+      };
+      recognition.onend = () => {
+        listening = false;
+        if (els.statusText.textContent === "Dinliyor...") setStatus("Hazır");
+      };
+    }
+
+    els.saveBtn.addEventListener("click", saveSettings);
+    els.sendTextBtn.addEventListener("click", () => {
+      const q = (els.textInput.value || "").trim();
+      if (!q) return;
+      els.textInput.value = "";
+      askGemini(q);
+    });
+    els.talkBtn.addEventListener("click", () => {
+      if (!recognition) {
+        appendLog("Bu tarayıcı SpeechRecognition desteklemiyor; yazılı gönderi kullanabilirsin.");
+        return;
+      }
+      if (listening) {
+        recognition.stop();
+      } else {
+        recognition.start();
+      }
+    });
+
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("./sw.js").catch(() => {});
+    }
+
+    if ("speechSynthesis" in window) {
+      window.speechSynthesis.onvoiceschanged = populateVoices;
+    }
+
+    populateVoices();
+    loadSettings();
+  </script>
+</body>
+</html>
