@@ -1,0 +1,163 @@
+index.html
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bilge Asistan</title>
+  <link rel="manifest" href="./manifest.json" />
+  <meta name="theme-color" content="#151c28" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <style>
+    :root {
+      --bg: #0c1017;
+      --card: #151c28;
+      --accent: #d4a359;
+      --text: #eef2f7;
+      --muted: #9aa7b8;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: radial-gradient(circle at top, #1b2434, var(--bg));
+      color: var(--text);
+      font-family: system-ui, -apple-system, sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 20px;
+      gap: 16px;
+    }
+    .panel {
+      width: 100%;
+      max-width: 460px;
+      background: var(--card);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 24px;
+      padding: 20px;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.35);
+    }
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+    .name-title { font-size: 1.25rem; font-weight: 700; color: var(--accent); }
+    .status { font-size: 0.85rem; color: var(--muted); }
+    .avatar-wrap {
+      display: flex;
+      justify-content: center;
+      padding: 12px 0 18px;
+    }
+    svg {
+      width: 210px;
+      height: 210px;
+      filter: drop-shadow(0 12px 24px rgba(0,0,0,0.4));
+    }
+    .controls {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    input, select, button, textarea {
+      width: 100%;
+      border-radius: 12px;
+      border: 1px solid rgba(255,255,255,0.12);
+      background: #0e131d;
+      color: var(--text);
+      padding: 10px 12px;
+      font-size: 0.95rem;
+    }
+    button {
+      cursor: pointer;
+      font-weight: 600;
+      background: var(--accent);
+      color: #141414;
+      border: none;
+    }
+    button.secondary {
+      background: #232e42;
+      color: var(--text);
+    }
+    .log {
+      background: #0d121b;
+      border-radius: 14px;
+      padding: 12px;
+      max-height: 190px;
+      overflow-y: auto;
+      font-size: 0.92rem;
+      line-height: 1.45;
+      margin-top: 12px;
+    }
+    .msg { margin-bottom: 8px; }
+    .msg strong { color: var(--accent); }
+    .details-note {
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-top: 8px;
+    }
+  </style>
+</head>
+<body>
+  <div class="panel">
+    <div class="header">
+      <div class="name-title" id="displayName">Arif</div>
+      <div class="status" id="statusText">Hazır</div>
+    </div>
+
+    <div class="avatar-wrap">
+      <svg viewBox="0 0 200 200" id="faceSvg">
+        <circle cx="100" cy="100" r="78" fill="#e6be9a" />
+        <path d="M36 112 C42 178, 158 178, 164 112 C148 134, 125 140, 100 140 C75 140, 52 134, 36 112 Z" fill="#cfd6df" opacity="0.9" />
+        <path id="browL" d="M56 76 Q74 66 90 75" stroke="#5b6470" stroke-width="6" fill="none" stroke-linecap="round" />
+        <path id="browR" d="M110 75 Q126 66 144 76" stroke="#5b6470" stroke-width="6" fill="none" stroke-linecap="round" />
+        <ellipse id="eyeL" cx="73" cy="92" rx="9" ry="7" fill="#1d2430" />
+        <ellipse id="eyeR" cx="127" cy="92" rx="9" ry="7" fill="#1d2430" />
+        <path d="M100 88 L95 112 L106 114" stroke="#b68763" stroke-width="4" fill="none" stroke-linecap="round" />
+        <ellipse id="mouth" cx="100" cy="138" rx="16" ry="3" fill="#6e3b3b" />
+      </svg>
+    </div>
+
+    <div class="controls">
+      <input id="botName" placeholder="Asistan adı (örn. Arif)" value="Arif" />
+      <select id="voiceSelect"></select>
+    </div>
+
+    <input id="apiKey" type="password" placeholder="Gemini API Anahtarı (yerelde saklanır)" style="margin-bottom:10px;" />
+
+    <div class="controls">
+      <button id="talkBtn">Mikrofonla Konuş</button>
+      <button class="secondary" id="saveBtn">Ayarları Kaydet</button>
+    </div>
+
+    <textarea id="textInput" rows="2" placeholder="İstersen buraya yazıp da sorabilirsin..."></textarea>
+    <button class="secondary" id="sendTextBtn" style="margin-top:8px;">Yazılı Gönder</button>
+
+    <div class="log" id="log"></div>
+    <div class="details-note">İpucu: Bilge erkek sesi için cihazda Türkçe erkek TTS sesi seçili olmalıdır.</div>
+  </div>
+
+  <script>
+    const els = {
+      displayName: document.getElementById("displayName"),
+      statusText: document.getElementById("statusText"),
+      botName: document.getElementById("botName"),
+      apiKey: document.getElementById("apiKey"),
+      voiceSelect: document.getElementById("voiceSelect"),
+      talkBtn: document.getElementById("talkBtn"),
+      saveBtn: document.getElementById("saveBtn"),
+      textInput: document.getElementById("textInput"),
+      sendTextBtn: document.getElementById("sendTextBtn"),
+      log: document.getElementById("log"),
+      eyeL: document.getElementById("eyeL"),
+      eyeR: document.getElementById("eyeR"),
+      mouth: document.getElementById("mouth"),
+      browL: document.getElementById("browL"),
+      browR: document.getElementById("browR")
+    };
+
+    
